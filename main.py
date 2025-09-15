@@ -1,4 +1,5 @@
 import fastf1
+import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.preprocessing import OneHotEncoder
@@ -56,5 +57,42 @@ def build_degredation_models(race_data, driver_code):
 
     return degredation_models
 
+def simulate_stint(degredation_models, compound, laps_on_tire, starting_age, base_features):
+    total_time = 0
+    rf_model = degredation_models[compound]
 
-print(build_degredation_models(inputs, "VER"))
+    for lap in range(1, laps_on_tire + 1):
+        features = base_features.copy()
+        features["TyreLife"] = starting_age + lap
+        features["Lap"] = lap
+
+        features_df = pd.DataFrame([features])
+        features_df = pd.get_dummies(features_df)
+
+        for col in rf_model.feature_names_in_:
+            if col not in features_df.columns:
+                features_df[col] = 0
+        features_df = features_df[rf_model.feature_names_in_]
+
+        lap_time = rf_model.predict(features_df)[0]
+        total_time += lap_time
+
+    return total_time
+
+def simulate_strategy(strategy_plan, degredation_models, pit_loss_time, base_features):
+    total_race_time = 0
+    tyre_age = 0
+
+    for i, stint in enumerate(strategy_plan):
+        compound = stint["Compound"]
+        laps_on_tire = stint["length"]
+
+        stint_time = simulate_stint(degredation_models, compound, laps_on_tire, tyre_age , base_features)
+        total_race_time += stint_time
+
+        if i != len(strategy_plan) - 1:
+            total_race_time += pit_loss_time
+
+        tyre_age = 0
+
+    return total_race_time
