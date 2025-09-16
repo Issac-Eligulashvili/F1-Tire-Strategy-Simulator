@@ -64,7 +64,7 @@ def simulate_stint(degredation_models, compound, laps_on_tire, starting_age, bas
     for lap in range(1, laps_on_tire + 1):
         features = base_features.copy()
         features["TyreLife"] = starting_age + lap
-        features["Lap"] = lap
+        features["LapNumber"] = lap
 
         features_df = pd.DataFrame([features])
         features_df = pd.get_dummies(features_df)
@@ -96,3 +96,36 @@ def simulate_strategy(strategy_plan, degredation_models, pit_loss_time, base_fea
         tyre_age = 0
 
     return total_race_time
+
+base_features = {
+    "Driver": "NOR",          # categorical → will become dummies
+    "Compound": "Soft",       # categorical → will become dummies
+    "TrackStatus": 1,         # categorical (green flag) → will become dummies
+    "LapNumber": 1,           # starting lap (can update later if needed)
+    "Stint": 1,               # current stint number
+    "TyreLife": 0,            # will be overwritten in simulate_stint
+    "PitInTime": 0,           # default unless simulating pit entry
+    "PitOutTime": 0,          # default unless simulating pit exit
+    "Position": 4             # assumed starting position
+}
+
+degradation_models = build_degredation_models(inputs, "NOR")
+
+print(degradation_models.keys())
+
+
+strategy_plan = [
+    {"Compound": "MEDIUM", "length": 25},
+    {"Compound": "HARD", "length": 53},
+]
+
+pit_loss_time =20
+
+total_race_time = simulate_strategy(
+    strategy_plan,
+    degradation_models,
+    pit_loss_time,
+    base_features
+)
+
+print("Simulated race time (Soft → Hard):", total_race_time, "seconds")
